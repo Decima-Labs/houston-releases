@@ -1,5 +1,5 @@
 {
-  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, keeps artifacts where Houston says, and tells each session to use Houston's browser.",
+  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, holds agents' gh reads while GitHub's hourly limit runs low, refuses an agent's re-run of a CI run its own code failed, keeps artifacts where Houston says, tells each session to use Houston's browser, asks a session on an older Claude Code to make room for the new one, and recalls the memories that match each prompt.",
   "hooks": {
     "SessionStart": [
       {
@@ -30,6 +30,16 @@
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-event.sh\"", "async": true }
         ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-make-room.sh\"", "timeout": 5 }
+        ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-recall.sh\"", "timeout": 1 }
+        ]
       }
     ],
     "PreToolUse": [
@@ -42,6 +52,24 @@
         "matcher": "mcp__plugin_houston_eta__progress",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-progress-guard.sh\"", "timeout": 5 }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-push-guard.sh\"", "timeout": 30 }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-gh-budget.sh\"", "timeout": 5 }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-rerun-guard.sh\"", "timeout": 15 }
         ]
       },
       {
@@ -73,7 +101,7 @@
       },
       {
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-permission.sh\"", "timeout": 330 }
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-permission.sh\"", "timeout": 840 }
         ]
       }
     ],
