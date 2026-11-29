@@ -1,4 +1,5 @@
 #!/bin/sh
+export LC_ALL=C
 [ -x /usr/bin/jq ] || exit 0
 exec 2>/dev/null
 input=$(cat)
