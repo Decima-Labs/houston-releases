@@ -1,5 +1,11 @@
 #!/bin/sh
 
+if [ -n "$LOCALAPPDATA" ]; then
+  houston="$LOCALAPPDATA/DecimaLabs.Houston/current/houston.exe"
+  [ -x "$houston" ] || exit 0
+  exec "$houston" hook-event 2>/dev/null
+fi
+
 socket="$HOME/Library/Application Support/Houston/events.sock"
 [ -S "$socket" ] || exit 0
 [ -x /usr/bin/jq ] || exit 0
