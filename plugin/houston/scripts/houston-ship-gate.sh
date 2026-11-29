@@ -15,8 +15,8 @@ named=0
 pushing=0
 creating=0
 printf '%s' "$command" | /usr/bin/grep -Eiq 'ship[^[:alnum:]]{0,3}sock' && named=1
-printf '%s' "$command" | /usr/bin/grep -Eq '(^|[^[:alnum:]_.-])git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push([^[:alnum:]_-]|$)' && pushing=1
-printf '%s' "$command" | /usr/bin/grep -Eq '(^|[^[:alnum:]_.-])gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+pr[[:space:]]+create([^[:alnum:]_-]|$)' && creating=1
+printf '%s' "$command" | /usr/bin/grep -Eiq '(^|[^[:alnum:]_.-])git(\.exe)?["'\'']?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push([^[:alnum:]_-]|$)' && pushing=1
+printf '%s' "$command" | /usr/bin/grep -Eiq '(^|[^[:alnum:]_.-])gh(\.exe)?["'\'']?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+pr[[:space:]]+create([^[:alnum:]_-]|$)' && creating=1
 [ $named = 1 ] || [ $pushing = 1 ] || [ $creating = 1 ] || exit 0
 houstons() {
   case "$(printf '{"question":"houstons"}\n' | /usr/bin/nc -w 10 -U "$socket" | /usr/bin/jq -r '.houstons')" in
