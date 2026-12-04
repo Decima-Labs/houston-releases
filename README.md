@@ -22,7 +22,7 @@ Houston keeps itself up to date. It checks this repository for a new release eve
 
 Houston also reads Claude accounts through cc-acct, an account switcher that isn't published, when it finds it.
 
-Claude Code sessions Houston starts ask you before they run a command or edit a file, as Claude Code does anywhere, unless you turn on Settings › Agents › Claude Code › Skip permission prompts. Houston stops a Claude Code background session left idle for two days, keeping its conversation, and Continue in Houston brings it back; Settings › Agents › Claude Code › Stop sessions idle for sets how long, or Never.
+Claude Code sessions Houston starts ask you before they run a command or edit a file, as Claude Code does anywhere, unless you turn on Settings › Agents › Claude Code › Skip permission prompts. Houston parks a Claude Code agent that sits quiet with nothing running in it, keeping its conversation, and writing to it wakes it; Keep Running in its menu keeps it live.
 
 Houston finds these the way your terminal does, through your login shell's PATH. It reads them only through their command-line interfaces, and it never logs the tokens your shell exports. What it reads stays on your Mac, or in your own iCloud when you choose; of its own it asks this repository for new releases, checks that the network lets Claude through, and sends crash reports to Decima Labs only if you turn them on. Sharing with Houston for iPhone and iPad is off until you turn on Settings › Account › iPhone & iPad › Share with Houston for iPhone and iPad: then Houston writes what it shows to a board in your own iCloud, which only devices signed in to your Apple Account can read.
 
