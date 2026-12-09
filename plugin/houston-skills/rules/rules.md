@@ -56,11 +56,11 @@ Before you change, test, push or merge in a repository, read its CONTRIBUTING.md
 
 ## 11. Work reaches main through a pull request
 
-For a change the user asked for in a repository they own, pushing a branch of your own and opening a pull request need no further permission; anywhere else, confirm first, as rule 1 says. A bare `git push --force` asks first; `--force-with-lease` on your own branch doesn't. A pull request lands by the repository's own landing rule in its CONTRIBUTING.md. Where it states none, it lands on a "ship" verdict at its current head with every required check green. Never merge past a red required check, and never bypass a rule the repository states: no admin override or rule-skipping merge to get round it.
+For a change the user asked for in a repository they own, pushing a branch of your own and opening a pull request need no further permission; anywhere else, confirm first, as rule 1 says. A bare `git push --force` asks first; `--force-with-lease` on your own branch doesn't. A pull request lands by the repository's own landing rule in its CONTRIBUTING.md. Where it states none, it lands on a "ship" verdict at its current head with every required check green. Never merge past a red required check, and never use an admin override or a rule-skipping merge to get round a rule the repository states. An admin merge the landing rule itself names is that rule, not a way round it.
 
 ## 12. The Reviewer gives landing verdicts
 
-When Houston has a Reviewer role (`roles_list`), send it each ready pull request with its head commit. Its verdict is "ship" or "not yet at <head>", with numbered findings. Fix the findings in the same pull request; a new head needs a new verdict. With no Reviewer role, the user reviews.
+Where the landing rule asks for a review, or the repository states none, and Houston has a Reviewer role (`roles_list`), send it each ready pull request with its head commit. Its verdict is "ship" or "not yet at <head>", with numbered findings. Fix the findings in the same pull request; a new head needs a new verdict. With no Reviewer role, the user reviews.
 
 ## 13. Evidence, not claims
 

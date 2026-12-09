@@ -15,8 +15,18 @@ named=0
 pushing=0
 creating=0
 printf '%s' "$command" | /usr/bin/grep -Eiq 'ship[^[:alnum:]]{0,3}sock' && named=1
-printf '%s' "$command" | /usr/bin/grep -Eiq '(^|[^[:alnum:]_.-])git(\.exe)?["'\'']?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push([^[:alnum:]_-]|$)' && pushing=1
-printf '%s' "$command" | /usr/bin/grep -Eiq '(^|[^[:alnum:]_.-])gh(\.exe)?["'\'']?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+pr[[:space:]]+create([^[:alnum:]_-]|$)' && creating=1
+piece='([^[:space:]"'\''\\]|\\.|\$'\''([^'\''\\]|\\.)*'\''|'\''[^'\'']*'\''|"([^"\\]|\\.)*")'
+bare='([^-[:space:]"'\''\\]|\\.|\$'\''([^'\''\\]|\\.)*'\''|'\''[^'\'']*'\''|"([^"\\]|\\.)*")'
+options='([[:space:]]+-'"$piece"'+([[:space:]]+'"$bare$piece"'*)?)*'
+flags="$options[[:space:]]+"
+q='(["'\''\\]|\$["'\'']|\$\{[^}]{0,64}\}|\$[[:alnum:]_@*]{1,64}|\$\([^)]{0,64}\)|`[^`]{0,64}`)*'
+git='(^|[^[:alnum:]_.-])g'"$q"'i'"$q"'t(\.exe)?'"$q"
+gh='(^|[^[:alnum:]_.-])g'"$q"'h(\.exe)?'"$q"
+line=$(printf '%s' "$command" | /usr/bin/tr '\n' ' ')
+printf '%s' "$line" | /usr/bin/grep -Eiq "$git$flags$q"'p'"$q"'u'"$q"'s'"$q"'h'"$q"'([^[:alnum:]_-]|$)' && pushing=1
+printf '%s' "$line" | /usr/bin/grep -Eiq "$git$options"'[[:space:]]+'"$q"'-'"$q"'(c|-config-env)(=|[[:space:]]+)?'"$q"'alias'"$q"'\.' && pushing=1
+printf '%s' "$line" | /usr/bin/grep -Eiq 'GIT_CONFIG[[:alnum:]_]*=[^[:space:]]*alias\.' && pushing=1
+printf '%s' "$line" | /usr/bin/grep -Eiq "$gh$flags$q"'p'"$q"'r'"$q"'[[:space:]]+'"$q"'c'"$q"'r'"$q"'e'"$q"'a'"$q"'t'"$q"'e'"$q"'([^[:alnum:]_-]|$)' && creating=1
 [ $named = 1 ] || [ $pushing = 1 ] || [ $creating = 1 ] || exit 0
 houstons() {
   case "$(printf '{"question":"houstons"}\n' | /usr/bin/nc -w 10 -U "$socket" | /usr/bin/jq -r '.houstons')" in
@@ -62,6 +72,10 @@ verdicts=$({
       [ -z "$dir" ] || cd "$dir" || { echo ":unchecked"; exit 0; }
       tree=$(/usr/bin/git rev-parse --verify -q "$src^{tree}") || { echo ":unchecked"; exit 0; }
       top=$(/usr/bin/git rev-parse --show-toplevel) && [ -n "$top" ] || { echo ":unchecked"; exit 0; }
+      here=$(/usr/bin/git symbolic-ref -q --short HEAD) || here=
+      for name in "$here" "${src#+}" "${dst#+}"; do
+        case "$name" in (try/*|refs/heads/try/*) echo ":candidate"; exit 0 ;; esac
+      done
       if [ "$remote" = - ]; then
         branch=$(/usr/bin/git symbolic-ref -q --short HEAD) || branch=
         remote=$({ [ -n "$branch" ] && /usr/bin/git config --get "branch.$branch.pushRemote"; } || /usr/bin/git config --get remote.pushDefault || { [ -n "$branch" ] && /usr/bin/git config --get "branch.$branch.remote"; } || echo origin)
@@ -79,6 +93,8 @@ verdicts=$({
     )
   done
 })
+printf '%s\n' "$verdicts" | /usr/bin/grep -qx ':candidate' &&
+  deny "This branch is one of several candidates for one task. Houston publishes only the one that's kept, so commit your work and stop here."
 printf '%s\n' "$verdicts" | /usr/bin/grep -qx ':unchecked' &&
   deny "Houston's ship gate couldn't tell which commit this push or pull request sends, so it's refused. Push one branch by name: git push origin HEAD:<branch>."
 printf '%s\n' "$verdicts" | /usr/bin/grep -qx ':remote' &&

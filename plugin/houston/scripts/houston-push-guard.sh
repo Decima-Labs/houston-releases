@@ -1,5 +1,4 @@
 #!/bin/sh
-# A nudge for honest agents, not a lock: GitHub's ruleset is what protects main (https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
 [ -x /usr/bin/jq ] || exit 0
 exec 2>/dev/null
 input=$(cat)

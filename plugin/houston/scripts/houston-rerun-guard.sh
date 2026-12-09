@@ -72,10 +72,21 @@ verdict=$(printf '%s' "$view" | /usr/bin/jq -r '
     elif ($code | length) > 0 then "code\t\($code[0][0])\t\($code[0][1])"
     elif any(.jobs[]; red or .conclusion == "cancelled") then "runner"
     else "none" end') || exit 0
+case "$verdict" in
+  code*)
+    jobs=$(printf '%s' "$view" | /usr/bin/jq -r '.jobs[] | select(.conclusion == "failure" and any(.steps[]?; .conclusion == "failure" and .name != "Set up job")) | .databaseId')
+    stopped=${jobs:+yes}
+    for job in $jobs; do
+      case "$job" in *[!0-9]*) stopped=; break ;; esac
+      notes=$(gh api "repos/$path/check-runs/$job/annotations?per_page=100") || { stopped=; break; }
+      printf '%s' "$notes" | /usr/bin/jq -e '[.[] | select(.annotation_level == "failure") | .message | select(test("^Process completed with exit code [0-9]+\\.$"))] | length > 0 and all(. == "Process completed with exit code 75.")' >/dev/null || { stopped=; break; }
+    done
+    [ -z "$stopped" ] || exit 0 ;;
+esac
 tab=$(printf '\t')
 IFS=$tab
 set -- $verdict
-fix="Read why with gh run view $id --log-failed, then fix it and push, or hand it back to the pull request's author. Houston allows one re-run, and only of a runner failure: a job cancelled or failed with no step of its own failing."
+fix="Read why with gh run view $id --log-failed, then fix it and push, or hand it back to the pull request's author. Houston allows one re-run, and only of a runner failure: a job cancelled or failed with no step of its own failing, or whose failed steps all exited 75, a stop to run again."
 case "$1" in
   runner) exit 0 ;;
   again) reason="Run $id is already on attempt $2, so Houston won't re-run it again: a second red is the code's, not the runner's. $fix" ;;

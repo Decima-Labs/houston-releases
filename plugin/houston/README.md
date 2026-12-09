@@ -79,7 +79,7 @@ The sessions Houston starts or resumes have no Claude in Chrome at all (`--no-ch
 
 ## Re-running CI
 
-`scripts/houston-rerun-guard.sh`, a `PreToolUse` hook on Bash, reads a CI run before an agent re-runs it (`gh run rerun`, by run or `--job`, or the REST `…/runs/<id>/rerun`, `…/rerun-failed-jobs` and `…/jobs/<id>/rerun`) with one `gh run view <run> --json attempt,jobs`. It refuses the re-run, saying why and to fix the change and push or hand it back to its author, when the run is already past its first attempt, a job ran past its timeout, a job failed on a step of its own, or nothing failed or was cancelled. It lets one re-run through when every red job failed with no step of its own failing, as when a runner is lost or a job fails while being set up, or was cancelled; GitHub picks the runner. A command it can't read, or a run `gh` can't fetch, goes through. Claude Code waits for it, 15 seconds at most. It needs `/usr/bin/jq` and always exits 0.
+`scripts/houston-rerun-guard.sh`, a `PreToolUse` hook on Bash, reads a CI run before an agent re-runs it (`gh run rerun`, by run or `--job`, or the REST `…/runs/<id>/rerun`, `…/rerun-failed-jobs` and `…/jobs/<id>/rerun`) with one `gh run view <run> --json attempt,jobs`. It refuses the re-run, saying why and to fix the change and push or hand it back to its author, when the run is already past its first attempt, a job ran past its timeout, a job failed on a step of its own that didn't exit 75, or nothing failed or was cancelled. It lets one re-run through when every red job failed with no step of its own failing, as when a runner is lost or a job fails while being set up, or was cancelled; GitHub picks the runner. It lets one through too when every job that failed on a step of its own ended each failed step with exit 75 (EX_TEMPFAIL, a stop to run again, as when a runner waited out a Mac's build lock or its disk was under CI's floor), read from each job's check-run annotations. A command it can't read, or a run `gh` can't fetch, goes through. Claude Code waits for it, 15 seconds at most. It needs `/usr/bin/jq` and always exits 0.
 
 ## GitHub reads and pushes
 
@@ -106,7 +106,7 @@ claude plugin install houston --marketplace Decima-Labs/houston-releases
 
 Sessions you start afterwards load it. In a session that's already open, run `/reload-plugins`. To remove it, run `claude plugin uninstall houston@houston`.
 
-Houston keeps it up to date with itself: Houston.app carries the plugins it was built with, and when Claude Code's copy is older, Houston points the `houston` marketplace at Houston.app's and updates them, once for each new version. Settings › Permissions says when it did, and sessions already running keep the copy they started with until they restart.
+Houston keeps it up to date with itself: Houston.app carries the plugins it was built with, and when Claude Code's copy is older, Houston points the `houston` marketplace at Houston.app's and updates them, once for each new version. Settings › Agents › Claude Code › Live activity plugin says when it did, and sessions already running keep the copy they started with until they restart.
 
 ## Permission prompts
 
