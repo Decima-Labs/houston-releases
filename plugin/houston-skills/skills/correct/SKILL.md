@@ -13,7 +13,7 @@ Read the repo's recent history:
 - commits, reverts and review comments;
 - its `CONTRIBUTING.md`;
 - comments that justify workarounds;
-- what Houston's knowledge holds on the repo (`knowledge_search`), and your memory's lessons for it;
+- your memory's lessons for the repo;
 - the user's corrections in chat, which never reach git: search the last 60 days of this repo's session transcripts for where they told an agent it was wrong.
 
 Group the mistakes into classes. A class counts once it has happened twice.

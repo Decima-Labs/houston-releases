@@ -12,7 +12,7 @@ The person watches a progress bar and time-left estimate fed by the $tool tool. 
 - \"start\" before the work: a short title, the steps as 2-5 word phrases, and your honest estimate_minutes for the whole task.
 - \"next\" each time a step finishes (it starts the following one); pass add_steps when the work grows.
 - \"finish\" when the task is done or abandoned.
-Skip it for quick answers and one-step edits. Send each call alongside your other tool calls rather than on its own. Subagents never call it; their progress is tracked automatically."
+Skip it for quick answers and one-step edits. Send each call alongside your other tool calls rather than on its own."
 
 spec='{
   "name": "progress",

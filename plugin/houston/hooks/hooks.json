@@ -1,20 +1,10 @@
 {
-  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, holds agents' gh reads while GitHub's hourly limit runs low, refuses an agent's re-run of a CI run its own code failed, keeps artifacts where Houston says, tells each session to use Houston's browser, asks a session on an older Claude Code to make room for the new one, and recalls the memories that match each prompt.",
+  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, asks you before a Wispr Flow call that changes notes, folders or memory, holds agents' gh reads while GitHub's hourly limit runs low, refuses an agent's re-run of a CI run its own code failed, keeps artifacts where Houston says, and asks a session on an older Claude Code to make room for the new one.",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-event.sh\"", "async": true }
-        ]
-      },
-      {
-        "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-artifacts.sh\"", "timeout": 5 }
-        ]
-      },
-      {
-        "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-browser.sh\"", "timeout": 5 }
         ]
       }
     ],
@@ -33,12 +23,7 @@
       },
       {
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-make-room.sh\"", "timeout": 5 }
-        ]
-      },
-      {
-        "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-recall.sh\"", "timeout": 1 }
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-make-room.sh\"", "timeout": 1 }
         ]
       }
     ],
@@ -52,6 +37,12 @@
         "matcher": "mcp__plugin_houston_eta__progress",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-progress-guard.sh\"", "timeout": 5 }
+        ]
+      },
+      {
+        "matcher": "mcp__.*[Ww][Ii][Ss][Pp][Rr].*",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-wispr-gate.sh\"", "timeout": 5 }
         ]
       },
       {
@@ -70,6 +61,12 @@
         "matcher": "Bash",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-rerun-guard.sh\"", "timeout": 15 }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-missions-guard.sh\"", "timeout": 5 }
         ]
       },
       {

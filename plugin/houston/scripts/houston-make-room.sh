@@ -1,5 +1,4 @@
 #!/bin/sh
-[ -x /usr/bin/jq ] || exit 0
 exec 2>/dev/null
 
 listed=
@@ -10,21 +9,27 @@ esac
 event=
 IFS= read -r event
 case $event in
-    *'"session_id":"'*)
-        session=${event#*\"session_id\":\"}
-        session=${session%%\"*}
-        case $listed in
-            *"\"$session\":\""*) ;;
-            *) exit 0 ;;
-        esac
-        ;;
+    *'"agent_id":"'*) exit 0 ;;
+    *'"hook_event_name":"UserPromptSubmit"'*) ;;
+    *) exit 0 ;;
 esac
-printf '%s\n' "$event" | /usr/bin/jq -c --arg listed "$listed" '
-  ($listed | try fromjson catch null | if type == "object" then .sessions else null end) as $sessions
-  | select(.hook_event_name == "UserPromptSubmit" and (.agent_id == null) and ($sessions | type) == "object")
-  | ($sessions[.session_id // ""]) as $version
-  | select(($version | type) == "string" and ($version | test("^[0-9]+(\\.[0-9]+)*$")))
-  | {hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext:
-      "Claude Code update: Claude Code \($version) is installed, and this session runs an older one. Keep working as usual, starting subagents, builds and test runs whenever the work needs them; the update never pauses the work. The next time nothing of yours runs and your prompt is empty, Houston restarts this session on \($version), keeping this conversation, and tells you to carry on."}}
-'
+case $event in
+    *'"session_id":"'*) ;;
+    *) exit 0 ;;
+esac
+session=${event#*\"session_id\":\"}
+session=${session%%\"*}
+case $session in
+    '' | *[!0-9A-Za-z_-]*) exit 0 ;;
+esac
+case $listed in
+    *"\"$session\":\""*) ;;
+    *) exit 0 ;;
+esac
+version=${listed#*"\"$session\":\""}
+version=${version%%\"*}
+case $version in
+    '' | .* | *. | *..* | *[!0-9.]*) exit 0 ;;
+esac
+printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Claude Code update: Claude Code %s is installed, and this session runs an older one. Keep working as usual, starting subagents, builds and test runs whenever the work needs them; the update never pauses the work. The next time nothing of yours runs and your prompt is empty, Houston restarts this session on %s, keeping this conversation, and tells you to carry on."}}\n' "$version" "$version"
 exit 0

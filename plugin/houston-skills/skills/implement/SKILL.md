@@ -35,7 +35,7 @@ Keep the commits in logical units: one commit per coherent change, not one per f
 2. **Review the diff** with the `code-review` skill (`/houston-skills:code-review`): the three-axis review, not a built-in bug hunt of the same name. Resolve its findings or state plainly which you're accepting and why.
 3. **Real UI change?** Launch it and screenshot the affected states before claiming it works.
 4. **Commit and push.** Only the user's name on the commit: no co-author trailers, no tool attribution.
-5. **Audit it.** A commit, push or PR needs no audit entry: GitHub and the mission board hold them. Audit only what leaves no other record, with Houston's `knowledge_add` as it happens.
+5. **Audit it.** A commit, push or PR needs no audit entry: GitHub and the mission board hold them. Audit only what leaves no other record, as it happens, where the user's instructions keep audits.
 6. **Open the PR, link it, and watch CI.** `missions_link` the PR right after `gh pr create`. `gh pr checks` after opening; a PR is not done until CI is green. Diagnose and fix red rather than walking away from it.
 
 Based on [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, see `LICENSE`).

@@ -46,7 +46,7 @@ That adds the `houston` marketplace and installs the plugin for every project. S
 
 ## The working rules
 
-A SessionStart hook adds [`rules/rules.md`](rules/rules.md) to every session as context, for a new session, a resumed one, after `/clear` and after a compaction. In short: ask the question you have, match the ceremony to the ask, finish the whole scope, answer first and briefly, keep things up, keep secrets in the environment, scale tests with the work, turn a correction into a check, add no comments, follow the repository's CONTRIBUTING.md, land through its own rules and a Reviewer's verdict, show evidence rather than claims, treat slow as a design bug, and poll shared services gently. Your own `CLAUDE.md` and instructions outrank them.
+A SessionStart hook adds [`rules/rules.md`](rules/rules.md) to every session as context, for a new session, a resumed one, after `/clear` and after a compaction. In short: ask the question you have, match the ceremony to the ask, finish the whole scope, answer first and briefly, keep things up, keep secrets in the environment, scale tests with the work, turn a correction into a check, add no comments, follow the repository's CONTRIBUTING.md, land through its own rules and your lead's verdict, show evidence rather than claims, treat slow as a design bug, and poll shared services gently. Your own `CLAUDE.md` and instructions outrank them.
 
 Houston's first run turns them on when `~/.claude/CLAUDE.md` doesn't exist, and writes a starter one: a line saying the rules apply, how to turn them off, and an empty **My rules** section for your own, which outrank them. It never writes over a `CLAUDE.md` you have; with one, the rules start off and the switch is yours.
 
