@@ -64,7 +64,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "matcher": "^(Write|Edit|MultiEdit|NotebookEdit|Bash|Monitor|mcp__.*__terminal_open)$",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-missions-guard.sh\"", "timeout": 5 }
         ]
