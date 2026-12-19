@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Houston">
+  <title>Houston</title>
+  <defs>
+    <linearGradient id="houston-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34353A"/>
+      <stop offset="1" stop-color="#121315"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#houston-bg)"/>
+  <g transform="translate(512 512) scale(1.2427) translate(-512 -512)">
+    <path fill="#FFFFFF" d="M326 236a58 58 0 0 1 58 58v186h43.9a90 90 0 0 0 0 64H384v186a58 58 0 0 1-116 0V294a58 58 0 0 1 58-58ZM698 236a58 58 0 0 1 58 58v436a58 58 0 0 1-116 0V544h-43.9a90 90 0 0 0 0-64H640V294a58 58 0 0 1 58-58Z"/>
+    <circle fill="#FFB224" cx="512" cy="512" r="72"/>
+  </g>
+</svg>

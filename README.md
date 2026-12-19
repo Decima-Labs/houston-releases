@@ -1,49 +1,73 @@
-# Houston
+<p align="center">
+  <img src="assets/houston-icon.png" width="128" height="128" alt="Houston app icon">
+</p>
 
-Houston is a Mac app that is both your terminal and mission control for your coding agents. Claude Code and Codex sessions run side by side in it. Houston shows what each one is doing, keeps a short list of what's blocked on you, and lets you jump into any session, take it over, and hand it back.
+# Houston — Public Beta
 
-This repository holds Houston's releases and its Claude Code plugins. Houston's source is private.
+Houston is a native Mac terminal and mission control for Claude Code, Codex, and other coding agents, paired with Houston for iPhone for away-from-desk approvals and status.
 
-## Download
+**[Download the latest signed & notarized macOS DMG](https://github.com/Decima-Labs/houston-releases/releases/latest)** · [decimalabs.io/houston](https://decimalabs.io/houston)
 
-Download `Houston-<version>.dmg` from the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest), open it, and drag Houston onto Applications. Houston is signed by Apple Developer team 262X2S8YKN and notarized by Apple, so it opens like any app from the internet: the first time, macOS asks whether to open it.
+This repository holds Houston’s public releases and its Claude Code plugin. Houston’s source is private.
 
-Houston keeps itself up to date. It checks this repository for a new release every hour, and **Update Houston…** in the Houston menu checks at once. It installs an update by itself, unless you turn off Settings › Updates › Install updates automatically, and only once Houston has checked that the download matches its checksum, that Apple Developer team 262X2S8YKN signed it, and that Apple notarized it. Restarting to finish is a click of its own, since quitting Houston closes its terminals. With Gatekeeper turned off, Houston can't check notarization, so it doesn't update itself; download the new release from here instead.
+## Requirements
 
-## What you need
+- **macOS 15 or later**, on a Mac with Apple silicon or an Intel processor
+- Builds are **signed and notarized** by Apple Developer team `262X2S8YKN`
+- **No account or waitlist required**
 
-- macOS 15 or later, on a Mac with Apple silicon or an Intel processor.
-- [Claude Code](https://docs.claude.com/en/docs/claude-code), installed and signed in. Houston starts, watches and attaches to Claude Code sessions through the `claude` command.
-- Optional, each lighting up the part of Houston that uses it:
-  - [Codex](https://github.com/openai/codex) (`codex`), for Codex sessions beside Claude Code's.
-  - [GitHub CLI](https://cli.github.com) (`gh`), signed in, for pull requests, checks and CI.
-  - git, for a worktree per agent: macOS offers to install it, with Xcode's command line tools, the first time anything runs it.
-  - [Vercel CLI](https://vercel.com/docs/cli) (`vercel`), for deployments.
+To run agents, install and sign in to a coding tool such as [Claude Code](https://docs.claude.com/en/docs/claude-code) or [Codex](https://github.com/openai/codex). Optional tools light up the parts of Houston that use them: [GitHub CLI](https://cli.github.com) for pull requests and CI, git for a worktree per agent, and [Vercel CLI](https://vercel.com/docs/cli) for deployments.
 
-Houston also reads Claude accounts through cc-acct, an account switcher that isn't published, when it finds it.
+## Download and install
 
-Claude Code sessions Houston starts ask you before they run a command or edit a file, as Claude Code does anywhere, unless you turn on Settings › Agents › Claude Code › Skip permission prompts. Houston parks a Claude Code agent that sits quiet with nothing running in it, keeping its conversation, and writing to it wakes it; Keep Running in its menu keeps it live.
+1. Download `Houston-<version>.dmg` from the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest).
+2. Open the disk image and drag Houston into Applications.
+3. Open Houston. The first time, macOS asks whether to open an app downloaded from the internet.
 
-Houston finds these the way your terminal does, through your login shell's PATH. It reads them only through their command-line interfaces, and it never logs the tokens your shell exports. What it reads stays on your Mac, or in your own iCloud when you choose; of its own it asks this repository for new releases, checks that the network lets Claude through, and sends crash reports to Decima Labs only if you turn them on. Sharing this Mac's board is off until you turn on Settings › General › Devices › Share this Mac's board: then Houston writes what it shows to your Houston account, where only your other Macs signed in to it can read it.
+See the [Mac guide](https://decimalabs.io/houston/support) for setup after install.
+
+## Mac + iPhone
+
+On the Mac, Houston runs Claude Code, Codex, and other coding agents side by side. It shows what each one is doing, keeps a short list of what is waiting on you, and lets you jump into any session.
+
+Houston for iPhone is the companion for when you are away from the desk: status at a glance, and approvals when an agent is waiting on you. It needs Houston for Mac, running and signed in to the same Apple Account. Pairing steps are on the [support page](https://decimalabs.io/houston/support).
+
+## Release channels
+
+- **Public Beta** — stable signed releases published on this repository. Houston checks for a new release every hour. **Houston › Check for Updates…** checks at once.
+- **Nightly builds** — turn on **Settings › Updates › Nightly builds** to follow the nightly channel after a build passes its checks. Turn the setting off to return to newer Public Beta releases.
+
+In **Settings › Updates**, you can also turn off **Install updates automatically** if you prefer to install each update yourself. Restarting to finish an update is a separate click, because quitting Houston closes its terminals.
+
+Before installing, Houston checks that the download matches its checksum, that Apple Developer team `262X2S8YKN` signed it, and that Apple notarized it. With Gatekeeper turned off, Houston cannot check notarization, so it does not update itself; download the new release from here instead.
 
 ## The Claude Code plugin
 
-Houston's plugin streams what each agent is doing to Houston the moment it happens: each prompt, tool call, permission request and stop. Houston's welcome offers to install it, with Houston's skills, once Claude Code is on; Settings › Agents › Claude Code › Live activity plugin offers it again later. To install it yourself, add this repository as a plugin marketplace, then install the plugin:
+Houston’s plugin streams what each agent is doing to Houston as it happens: each prompt, tool call, permission request, and stop. Houston’s welcome offers to install it once Claude Code is on. **Settings › Agents › Claude Code › Live activity plugin** offers it again later.
+
+To install it yourself:
 
 ```bash
 claude plugin marketplace add Decima-Labs/houston-releases
 claude plugin install houston@houston
 ```
 
-Sessions you start afterwards load it; in one that's already open, run `/reload-plugins`. To remove it, run `claude plugin uninstall houston@houston`.
+Sessions you start afterwards load it. In a session that is already open, run `/reload-plugins`. To remove it, run `claude plugin uninstall houston@houston`.
 
 ## Checking a download yourself
 
-Each release lists the SHA-256 of its disk image, and has it beside the image as `Houston-<version>.dmg.sha256`:
+Each release lists the SHA-256 of its disk image, and ships it beside the image as `Houston-<version>.dmg.sha256`:
 
 ```bash
 shasum -a 256 -c Houston-<version>.dmg.sha256
 spctl -a -vv -t open --context context:primary-signature Houston-<version>.dmg
 ```
 
-`spctl` should say `accepted` and `source=Notarized Developer ID`, from Apple Developer team 262X2S8YKN.
+`spctl` should say `accepted` and `source=Notarized Developer ID`, from Apple Developer team `262X2S8YKN`.
+
+## Feedback
+
+Bugs, questions, and Public Beta feedback:
+
+- Email [sb@decima.cloud](mailto:sb@decima.cloud)
+- Support: [https://decimalabs.io/houston/support](https://decimalabs.io/houston/support)
