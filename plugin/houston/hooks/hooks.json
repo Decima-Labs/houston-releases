@@ -1,5 +1,5 @@
 {
-  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, asks you before a Wispr Flow call that changes notes, folders or memory, holds agents' gh reads while GitHub's hourly limit runs low, refuses an agent's re-run of a CI run its own code failed, keeps artifacts where Houston says, and asks a session on an older Claude Code to make room for the new one.",
+  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, asks you before a Wispr Flow call that changes notes, folders or memory, refuses a loop or watch that polls GitHub faster than every 2 minutes, holds agents' gh reads while GitHub's hourly limit runs low, refuses an agent's re-run of a CI run its own code failed, keeps artifacts where Houston says, and asks a session on an older Claude Code to make room for the new one.",
   "hooks": {
     "SessionStart": [
       {

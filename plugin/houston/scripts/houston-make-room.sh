@@ -26,6 +26,46 @@ case $listed in
     *"\"$session\":\""*) ;;
     *) exit 0 ;;
 esac
+case $listed in
+    *'"told":'*)
+        set -f
+        old_ifs=$IFS
+        IFS='['
+        set -- $listed
+        prev=
+        told=
+        for part do
+            while :; do
+                case $prev in
+                    *' ' | *'	') prev=${prev%?} ;;
+                    *) break ;;
+                esac
+            done
+            case $prev in
+                *'\"told":') ;;
+                *'"told":')
+                    told=$part
+                    break
+                    ;;
+            esac
+            prev=$part
+        done
+        if [ -n "$told" ]; then
+            IFS=', 	'
+            for item in $told; do
+                case $item in
+                    "\"$session\"" | "\"$session\"]"*) exit 0 ;;
+                esac
+                case $item in
+                    *']'*'"'*) ;;
+                    *']'*) break ;;
+                esac
+            done
+        fi
+        IFS=$old_ifs
+        set +f
+        ;;
+esac
 version=${listed#*"\"$session\":\""}
 version=${version%%\"*}
 case $version in

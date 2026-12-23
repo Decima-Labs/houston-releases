@@ -1,49 +1,99 @@
 # Houston
 
-Houston is a Mac app that is both your terminal and mission control for your coding agents. Claude Code and Codex sessions run side by side in it. Houston shows what each one is doing, keeps a short list of what's blocked on you, and lets you jump into any session, take it over, and hand it back.
+Houston is a Mac + iPhone duo. On the Mac, Houston is both your terminal and mission control for your coding agents. Claude Code and Codex sessions run side by side in it. Houston shows what each one is doing, keeps a short list of what's blocked on you, and lets you jump into any session, take it over, and hand it back. Houston for iPhone is the companion: it shows that Mac's board and carries what you ask of its agents back to the Mac.
 
 This repository holds Houston's releases and its Claude Code plugins. Houston's source is private.
 
 ## Download
 
-Download `Houston-<version>.dmg` from the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest), open it, and drag Houston onto Applications. Houston is signed by Apple Developer team 262X2S8YKN and notarized by Apple, so it opens like any app from the internet: the first time, macOS asks whether to open it.
+Download Houston for Mac directly from [decimalabs.io/houston/download](https://decimalabs.io/houston/download) (or learn more at [decimalabs.io/houston](https://decimalabs.io/houston); checksums and older builds are on the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest)), open the disk image, and drag Houston into Applications. Open Houston from Applications and confirm the first time macOS asks. Apple Developer team 262X2S8YKN signs Houston and Apple notarizes it. No Houston account is required to install or run the Mac app.
 
-Houston keeps itself up to date. It checks this repository for a new release every hour, and **Update Houston…** in the Houston menu checks at once. It installs an update by itself, unless you turn off Settings › Updates › Install updates automatically, and only once Houston has checked that the download matches its checksum, that Apple Developer team 262X2S8YKN signed it, and that Apple notarized it. Restarting to finish is a click of its own, since quitting Houston closes its terminals. With Gatekeeper turned off, Houston can't check notarization, so it doesn't update itself; download the new release from here instead.
+See the [Mac guide](https://decimalabs.io/houston/support#mac) for setup and layout examples.
+
+## Mac + iPhone
+
+The Mac runs the agents. The iPhone companion needs that Mac.
+
+Pair the iPhone locally with the Mac for the live link, or sign in to your Houston account on both devices so they find each other automatically. Companion traffic through Houston's service is end-to-end sealed on your devices, so the service can't read it. On the Mac, turn on **Settings › General › Devices › Share this Mac's board**, then allow the iPhone when it asks to pair.
+
+Houston ships for Mac and iPhone.
 
 ## What you need
 
 - macOS 15 or later, on a Mac with Apple silicon or an Intel processor.
-- [Claude Code](https://docs.claude.com/en/docs/claude-code), installed and signed in. Houston starts, watches and attaches to Claude Code sessions through the `claude` command.
-- Optional, each lighting up the part of Houston that uses it:
-  - [Codex](https://github.com/openai/codex) (`codex`), for Codex sessions beside Claude Code's.
-  - [GitHub CLI](https://cli.github.com) (`gh`), signed in, for pull requests, checks and CI.
-  - git, for a worktree per agent: macOS offers to install it, with Xcode's command line tools, the first time anything runs it.
-  - [Vercel CLI](https://vercel.com/docs/cli) (`vercel`), for deployments.
+- To run agents, install and sign in to the command-line tool you want to use. Houston supports [Claude Code](https://docs.claude.com/en/docs/claude-code), [Codex](https://github.com/openai/codex), Antigravity CLI, Cursor and Grok. You can start with one provider.
+- Git lets agents work in separate worktrees. Moving a project between Macs requires checkouts of the same Git repository with an origin remote.
+- [GitHub CLI](https://cli.github.com) provides pull requests, checks and CI. [Vercel CLI](https://vercel.com/docs/cli) provides deployment information.
 
-Houston also reads Claude accounts through cc-acct, an account switcher that isn't published, when it finds it.
+Houston finds tools through your login shell. Sign in to each provider on each Mac where you run agents. A Houston account connects your devices. It does not include a model subscription.
 
-Claude Code sessions Houston starts ask you before they run a command or edit a file, as Claude Code does anywhere, unless you turn on Settings › Agents › Claude Code › Skip permission prompts. Houston parks a Claude Code agent that sits quiet with nothing running in it, keeping its conversation, and writing to it wakes it; Keep Running in its menu keeps it live.
+Houston includes `cc-acct` for Claude usage and account switching. It uses your Mac’s Keychain. Switching changes the account for all Claude Code sessions on that Mac. Custom Claude profiles need a separate account store before you can check usage or switch accounts.
 
-Houston finds these the way your terminal does, through your login shell's PATH. It reads them only through their command-line interfaces, and it never logs the tokens your shell exports. What it reads stays on your Mac, or in your own iCloud when you choose; of its own it asks this repository for new releases, checks that the network lets Claude through, and sends crash reports to Decima Labs only if you turn them on. Sharing this Mac's board is off until you turn on Settings › General › Devices › Share this Mac's board: then Houston writes what it shows to your Houston account, where only your other Macs signed in to it can read it.
+## Start your first chat
+
+1. Open **Settings › General › Tools on this Mac** to check that Houston can find your provider's command-line tool. Enable the provider under **Settings › Agents**.
+2. Choose **File › New Agent…** and pick a repository and model. If you have several Macs connected, check **Run on** and choose **This Mac** to work locally.
+3. Enter a task such as “Where does this project start, and how do I run it? Explain without changing any files.” Start the agent. Select it in the sidebar to return to the chat.
+
+To check your allowance, open **Account options** at the bottom of the sidebar and click the **Usage** meter. The figures and reset times depend on what your provider reports.
+
+## Ask an agent to change the layout
+
+For Codex or Antigravity CLI, open **Settings › Agents**, choose your provider and turn on **Houston's tools**. Review the proposed changes before confirming. For Claude Code, use the [Houston plugin](#the-claude-code-plugin). This connects the full set of Houston tools. Houston applies its own approval rules. Start a new session and ask the agent to check for `chatTitle` and `toolOrder` with `settings_list`. Try the matching requests if your version supports them.
+
+> Show the project name above my chat in Houston.
+
+> Put Terminal first in Houston's right sidebar, then Browser and Files. Keep the other tools in order.
+
+These changes appear immediately on the Mac running the Houston tools. Ask “Undo the last Houston settings change” to go back one change at a time. Houston won't undo a setting you've since changed yourself.
+
+### Use the command line or MCP
+
+Choose **Houston › Install 'houston' Command…** to use the CLI. With Houston open, run `houston help settings` to see the available commands. An MCP client can instead start `houston mcp` and call the tools below.
+
+| Action | Terminal command | MCP tool and arguments |
+| --- | --- | --- |
+| Read the title setting | `houston settings list --name chatTitle` | `settings_list` `{"name":"chatTitle"}` |
+| Show the project name | `houston settings set --name chatTitle --value project` | `settings_set` `{"name":"chatTitle","value":"project"}` |
+| Reorder tools | `houston settings set --name toolOrder --value terminal,browser,files` | `settings_set` `{"name":"toolOrder","value":"terminal,browser,files"}` |
+| Undo the latest change | `houston settings undo` | `settings_undo` `{}` |
+
+- `chatTitle` accepts `hidden` (default), `agent` or `project`.
+- `toolOrder` accepts a comma-separated list of `files`, `changes`, `terminal`, `browser`, `info` and `missions`. Omitted tools follow in their usual order. Use `standard` to restore the default.
+
+Houston's settings tools can't change your accounts, sign-ins, keys, permissions, paired Macs or where work runs. Keep credentials out of chat.
+
+## Updates
+
+Houston checks for releases hourly. Choose **Houston › Check for Updates…** to check now. In **Settings › Updates**, turn off **Install updates automatically** if you prefer to install each update yourself. Automatic updates can restart Houston when you’re away. Restarting closes Houston’s terminals.
+
+Before installing an update, Houston checks the download's checksum, signing team and Apple notarization. If Gatekeeper is off, Houston can't check notarization. Download the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest) manually instead.
 
 ## The Claude Code plugin
 
-Houston's plugin streams what each agent is doing to Houston the moment it happens: each prompt, tool call, permission request and stop. Houston's welcome offers to install it, with Houston's skills, once Claude Code is on; Settings › Agents › Claude Code › Live activity plugin offers it again later. To install it yourself, add this repository as a plugin marketplace, then install the plugin:
+The optional Houston plugin reports prompts, tool activity, permission requests and stops to Houston on your Mac. It also adds command checks. These can block Git pushes if GitHub CLI is missing or cannot check a pull request, and restrict commands that list workflow runs or pull request checks. [Review the plugin](plugin/houston/README.md) before enabling it.
+
+Install it from Houston’s Claude Code settings or run these commands.
 
 ```bash
 claude plugin marketplace add Decima-Labs/houston-releases
 claude plugin install houston@houston
 ```
 
-Sessions you start afterwards load it; in one that's already open, run `/reload-plugins`. To remove it, run `claude plugin uninstall houston@houston`.
+New sessions load the plugin automatically. Run `/reload-plugins` in an existing session. To remove it, run `claude plugin uninstall houston@houston`.
+
+## Your data
+
+The provider you choose processes your prompts. Houston checks this repository for updates. Crash reporting is optional. When you enable board sharing, Houston sends board data to your Houston account for your other devices. Review your sharing and permission settings before connecting another Mac. See the [privacy policy](https://decimalabs.io/houston/privacy) for details.
 
 ## Checking a download yourself
 
-Each release lists the SHA-256 of its disk image, and has it beside the image as `Houston-<version>.dmg.sha256`:
+Download the disk image and its matching `.sha256` file into the same folder. In Terminal, open that folder and replace `<version>` with the version you downloaded.
 
 ```bash
-shasum -a 256 -c Houston-<version>.dmg.sha256
-spctl -a -vv -t open --context context:primary-signature Houston-<version>.dmg
+image='Houston-<version>.dmg'
+shasum -a 256 -c "$image.sha256"
+spctl -a -vv -t open --context context:primary-signature "$image"
 ```
 
 `spctl` should say `accepted` and `source=Notarized Developer ID`, from Apple Developer team 262X2S8YKN.
