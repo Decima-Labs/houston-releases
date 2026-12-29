@@ -14,14 +14,14 @@ See the [Mac guide](https://decimalabs.io/houston/support#mac) for setup and lay
 
 The Mac runs the agents. The iPhone companion needs that Mac.
 
-Pair the iPhone locally with the Mac for the live link, or sign in to your Houston account on both devices so they find each other automatically. Companion traffic through Houston's service is end-to-end sealed on your devices, so the service can't read it. On the Mac, turn on **Settings › General › Devices › Share this Mac's board**, then allow the iPhone when it asks to pair.
+Sign in to the same Houston account on both devices and turn on **Settings › Account › Work with my other devices**. They link by themselves. What they share goes through Houston's service, sealed on your devices first.
 
 Houston ships for Mac and iPhone.
 
 ## What you need
 
 - macOS 15 or later, on a Mac with Apple silicon or an Intel processor.
-- To run agents, install and sign in to the command-line tool you want to use. Houston supports [Claude Code](https://docs.claude.com/en/docs/claude-code), [Codex](https://github.com/openai/codex), Antigravity CLI, Cursor and Grok. You can start with one provider.
+- To run agents, install and sign in to the command-line tool you want to use. Houston supports [Claude Code](https://docs.claude.com/en/docs/claude-code), [Codex](https://github.com/openai/codex), Antigravity CLI, Cursor, Grok and [GitHub Copilot](https://github.com/github/copilot-cli). You can start with one provider.
 - Git lets agents work in separate worktrees. Moving a project between Macs requires checkouts of the same Git repository with an origin remote.
 - [GitHub CLI](https://cli.github.com) provides pull requests, checks and CI. [Vercel CLI](https://vercel.com/docs/cli) provides deployment information.
 
@@ -67,6 +67,10 @@ Houston's settings tools can't change your accounts, sign-ins, keys, permissions
 
 Houston checks for releases hourly. Choose **Houston › Check for Updates…** to check now. In **Settings › Updates**, turn off **Install updates automatically** if you prefer to install each update yourself. Automatic updates can restart Houston when you’re away. Restarting closes Houston’s terminals.
 
+Houston 0.5.8 and later check [houston.decima.cloud](https://houston.decima.cloud/releases) for updates. Houston 0.5.7 and older check GitHub.
+
+In **Settings › Updates**, **Update channel** is **Public** or **Beta**. Public gets finished versions. Beta gets new features first, on Macs with Apple silicon.
+
 Before installing an update, Houston checks the download's checksum, signing team and Apple notarization. If Gatekeeper is off, Houston can't check notarization. Download the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest) manually instead.
 
 ## The Claude Code plugin
@@ -84,7 +88,7 @@ New sessions load the plugin automatically. Run `/reload-plugins` in an existing
 
 ## Your data
 
-The provider you choose processes your prompts. Houston checks this repository for updates. Crash reporting is optional. When you enable board sharing, Houston sends board data to your Houston account for your other devices. Review your sharing and permission settings before connecting another Mac. See the [privacy policy](https://decimalabs.io/houston/privacy) for details.
+The provider you choose processes your prompts. Crash reports are on until you turn them off in **Settings › Permissions & Privacy**. When **Work with my other devices** is on, Houston sends board data to your Houston account for your other devices. See the [privacy policy](https://decimalabs.io/houston/privacy) for details.
 
 ## Checking a download yourself
 

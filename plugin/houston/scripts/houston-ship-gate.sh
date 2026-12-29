@@ -2,9 +2,13 @@
 export LC_ALL=C
 [ -x /usr/bin/jq ] || exit 0
 exec 2>/dev/null
-input=$(cat)
+unset PERL5OPT PERL5LIB PERLLIB PERL5DB PERL_UNICODE
+input=$(/usr/bin/perl -0777pe 's/(\\u[dD][89abAB][[:xdigit:]]{2}\\u[dD][c-fC-F][[:xdigit:]]{2}|\\[^u])|\\u[dD][89a-fA-F][[:xdigit:]]{2}/$1 \/\/ "?"/ge') unread=
+printf '%s' "$input" | /usr/bin/jq -e 'type == "object"' >/dev/null || { unread=1; input=$(printf '%s' "$input" | /usr/bin/perl -0777pe 's/\\(?:u00([[:xdigit:]]{2})|(.))|"/defined $1 ? chr hex $1 : ($2 \/\/ "n") =~ tr{nrt}{\n\r\t}r/gse' | /usr/bin/jq -Rs '{tool_name: "Bash", tool_input: {command: .}}'); }
 socket="$HOME/Library/Application Support/Houston/ship.sock"
-marker="--add-dir=$HOME/Library/Application Support/Houston/Chat files"
+chats="$HOME/Library/Application Support/Houston/Chat files"
+older="--add-dir=$chats"
+marker="--allowedTools=Read(/$(printf '%s' "$chats" | /usr/bin/tr '\\[](),' '??????')/**)"
 deny() {
   /usr/bin/jq -nc --arg words "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $words}}'
   exit 0
@@ -36,20 +40,22 @@ houstons() {
   chain=""
   pid=$$
   while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do
-    /bin/ps -ww -o args= -p "$pid" | /usr/bin/grep -qF -- "$marker" && return 0
+    /bin/ps -ww -o args= -p "$pid" | /usr/bin/grep -qF -e "$marker" -e "$older" && return 0
     chain="$chain $pid"
     pid=$(/bin/ps -o ppid= -p "$pid" | /usr/bin/tr -d ' ')
   done
-  /usr/bin/jq -e --arg marker "$marker" --arg chain "$chain" '
+  /usr/bin/jq -e --arg marker "$marker" --arg older "$older" --arg chain "$chain" '
     ($chain | split(" ") | map(select(. != "") | tonumber)) as $pids
     | any(.workers[]?; ([.pid, .replPid] | any(. as $pid | $pids | index([$pid]) != null))
-      and (((.dispatch.respawnFlags // []) + (.dispatch.launch.args // []) + (.dispatch.launch.flagArgs // [])) | index([$marker]) != null))
+      and (((.dispatch.respawnFlags // []) + (.dispatch.launch.args // []) + (.dispatch.launch.flagArgs // [])) | any(. == $marker or . == $older)))
   ' "$HOME/.claude/daemon/roster.json" >/dev/null
 }
 houstons || exit 0
 [ $named = 0 ] ||
   deny "Houston's ship socket is Houston's own, so a session can't use or replace it. Run houston ship check to have Houston run the pre-PR check."
 [ $pushing = 1 ] || [ $creating = 1 ] || exit 0
+[ -z "$unread" ] ||
+  deny "Houston's ship gate couldn't read this call, and it looks like a push or a pull request, so it's refused. Write the command again in plain characters and send it."
 printf '%s' "$command" | /usr/bin/sed -E "s/'[^']*'//g; s/\"([^\"\\\\]|\\\\.)*\"//g" | /usr/bin/grep -Eq '&&|\|\||;|`|\$\(' &&
   deny "Houston's ship gate judges a push or pull request only in a command of its own, so it sees the commit that's really sent. Commit, change folder or switch branch first, then push in a separate command: git push origin HEAD:<branch>."
 [ "$(printf '%s' "$command" | /usr/bin/wc -l)" -lt 1 ] ||

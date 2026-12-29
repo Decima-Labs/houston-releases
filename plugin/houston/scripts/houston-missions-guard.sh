@@ -1,6 +1,7 @@
 #!/bin/bash
 [ -x /usr/bin/jq ] || exit 0
 exec 2>/dev/null
+unset PERL5OPT PERL5LIB PERLLIB PERL5DB PERL_UNICODE
 shopt -s nocasematch
 support="$HOME/Library/Application Support/Houston"
 cap=2000 seen=0 follows=0 hard=() scanned="" named=""

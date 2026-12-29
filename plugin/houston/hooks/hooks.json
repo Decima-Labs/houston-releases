@@ -1,10 +1,15 @@
 {
-  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, asks you before a Wispr Flow call that changes notes, folders or memory, refuses a loop or watch that polls GitHub faster than every 2 minutes, holds agents' gh reads while GitHub's hourly limit runs low, refuses an agent's re-run of a CI run its own code failed, keeps artifacts where Houston says, and asks a session on an older Claude Code to make room for the new one.",
+  "description": "Streams what each Claude Code agent is doing to Houston, lets Houston answer its permission prompts, keeps subagents off the progress tool, lets agents start only your own subagents when you ask for that in Settings, holds sessions and subagents to 30 at once, asks you before a Wispr Flow call that changes notes, folders or memory, keeps artifacts where you chose in Houston, and asks a session on an older Claude Code to make room for the new one. In a repository that has a .houston/ship.json file, it also refuses a push to main, a loop or watch that polls GitHub faster than every 2 minutes and a re-run of a CI run its own code failed, and holds agents' gh reads while GitHub's hourly limit runs low.",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-event.sh\"", "async": true }
+        ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-guarded.sh\"", "timeout": 5 }
         ]
       }
     ],
@@ -24,6 +29,11 @@
       {
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-make-room.sh\"", "timeout": 1 }
+        ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-open-guard.sh\"", "timeout": 5 }
         ]
       }
     ],
@@ -64,9 +74,22 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-open-guard.sh\"", "timeout": 5 }
+        ]
+      },
+      {
         "matcher": "^(Write|Edit|MultiEdit|NotebookEdit|Bash|Monitor|mcp__.*__terminal_open)$",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-missions-guard.sh\"", "timeout": 5 }
+        ]
+      },
+      {
+        "matcher": "^(Agent|Task|Workflow)$",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-subagents-gate.sh\"", "timeout": 5 },
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/houston-live-seats.sh\"", "timeout": 5 }
         ]
       },
       {

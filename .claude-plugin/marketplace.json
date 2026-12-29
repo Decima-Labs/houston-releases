@@ -8,7 +8,7 @@
     {
       "name": "houston",
       "source": "./plugin/houston",
-      "description": "Streams what each Claude Code agent is doing to Houston, gives it the progress tool, whose plans and time left Houston shows, and keeps its artifacts where Houston says."
+      "description": "Streams what each Claude Code agent is doing to Houston and brings back your answers to its permission prompts; gives it Houston's tools and browser, and the progress tool, whose plans and time left Houston shows; refuses some commands, such as pushing straight to main; and keeps its artifacts where Houston says."
     }
   ]
 }

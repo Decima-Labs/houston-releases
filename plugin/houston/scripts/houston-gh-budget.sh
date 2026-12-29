@@ -1,8 +1,30 @@
 #!/bin/sh
-[ -x /usr/bin/jq ] || exit 0
+lacks=
+[ -x /usr/bin/jq ] || lacks="${0%/*}/houston-without-jq.sh"
 exec 2>/dev/null
-command=$(/usr/bin/jq -r '.tool_input.command // empty')
+unset PERL5OPT PERL5LIB PERLLIB PERL5DB PERL_UNICODE
+export LC_ALL=C
+input=$(/usr/bin/perl -0777pe '(my $plain = $_) =~ s/\\"|\x27//g; exit 99 if $plain !~ /gh|api\.github|statuses/i && !/\\[^"nt\/]|\0/; s/(\\u[dD][89abAB][[:xdigit:]]{2}\\u[dD][c-fC-F][[:xdigit:]]{2}|\\[^u])|\\u[dD][89a-fA-F][[:xdigit:]]{2}/$1 \/\/ "?"/ge') unread=
+[ $? -ne 99 ] || exit 0
+[ -n "$lacks" ] || printf '%s' "$input" | /usr/bin/jq -e 'type == "object"' >/dev/null || { unread=1; input=$(printf '%s' "$input" | /usr/bin/perl -0777pe 's/\\(?:u00([[:xdigit:]]{2})|(.))|"/defined $1 ? chr hex $1 : ($2 \/\/ "n") =~ tr{nrt}{\n\r\t}r/gse' | /usr/bin/jq -Rs '{tool_name: "Bash", tool_input: {command: .}}'); }
+if [ -n "$lacks" ]; then
+  command=$(printf '%s' "$input" | "$lacks" command) || unread=1
+else
+  command=$(printf '%s' "$input" | /usr/bin/jq -r '.tool_input.command // empty')
+fi
+field() { if [ -n "$lacks" ]; then "$lacks" "$1"; else /usr/bin/jq -r ".$1 // empty"; fi; }
+refuse() {
+  [ -z "$lacks" ] || exec "$lacks" deny "$1"
+  /usr/bin/jq -cn --arg reason "$1" '{
+    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason }
+  }'
+  exit 0
+}
 [ -n "$command" ] || exit 0
+unchosen() {
+  printf '%s' "$command" | "${0%/*}/houston-guarded.sh" "$(printf '%s' "$input" | field cwd)"
+  [ $? -eq 10 ]
+}
 printf '%s\n' "$command" | /usr/bin/awk '
 function unknown(rest, k,   end) {
   end = match(rest, /[,}]/)
@@ -11,15 +33,22 @@ function unknown(rest, k,   end) {
   if (end || k + 1 > n || t[k + 1] ~ /^-|:\/\/|(^|\/)repos\//) return 0
   return C[k + 1]
 }
-function writes(   k, a, low, method, sends, target, file, blind, write) {
-  method = ""; sends = 0; target = 0; file = 0; blind = 0
+function github(low) {
+  if (low ~ /:\/\//) return low ~ /^[a-z]*:\/\/([^\/@]*@)?[^\/]*github/
+  return low ~ /github|(^|\/)repos\// || (hub && low ~ /^[^\/]*[$`]/)
+}
+function writes(   k, a, low, method, sends, path, target, file, blind, write) {
+  method = ""; sends = 0; path = 0; target = 0; file = 0; blind = 0
   L[n + 1] = n + 1; L[n + 2] = n + 2
   for (k = n; k >= 1; k--) {
     a = t[k]; low = tolower(a)
-    write = target && (method == "" ? sends : toupper(method) != "GET") && (mark || file || blind || escaped)
+    write = (method == "" ? sends : toupper(method) != "GET") && (mark || file || blind || escaped)
     L[k] = a ~ /^-/ ? L[k + (a ~ /^(-R|--repo)$/ ? 2 : 1)] : k
-    if (write && (low ~ /^[$(`{]*(.*\/)?curl[)`}]*$/ || low ~ /(^|\/)[^\/]*[$`?*[{][^\/]*$/ || (low ~ /^[$(`{]*(.*\/)?gh[)`}]*$/ && t[L[k + 1]] == "api"))) return 1
-    if ((low ~ /(^|\/)statuses([\/?#]|$)/ && (low !~ /:\/\// || low ~ /^[a-z]*:\/\/([^\/@]*@)?[^\/]*github/)) || (named && a ~ /repos\/+[^\/]+\/+[^\/]+\/+[^\/]*[$`]/)) target = 1
+    if (write && target && low ~ /^[$(`{]*(.*\/)?curl[)`}]*$/) return 1
+    if (write && (target || (path && t[L[k + 1]] == "api")) && low ~ /(^|\/)[^\/]*[$`?*[{][^\/]*$/) return 1
+    if (write && (target || path) && low ~ /^[$(`{]*(.*\/)?gh[)`}]*$/ && t[L[k + 1]] == "api") return 1
+    if (low ~ /(^|\/)statuses([\/?#]|$)/) { if (github(low) || (mark && low !~ /:\/\//)) target = 1; else if (low !~ /:\/\//) path = 1 }
+    if (named && a ~ /repos\/+[^\/]+\/+[^\/]+\/+[^\/]*[$`]/) target = 1
     C[k] = unknown(a, k)
     if (a ~ /context[=:]/ && unknown(substr(a, match(a, /context[=:]/) + RLENGTH), k)) blind = 1
     if (a ~ /^@|=@|^-[dfF]@|^--input|^-T$|^--upload-file/) file = 1
@@ -44,6 +73,7 @@ END {
   gsub(/[\047"\\]/, "", line)
   mark = tolower(line) ~ /houston[[:space:]]*pre-pr/
   named = tolower(line) ~ /statuses/
+  hub = tolower(line) ~ /api\.github|github[a-z_]*api|(^|[^a-z0-9_])repos\//
   gsub(/&&|\|\||[;|&]/, "\n", line)
   m = split(line, segments, "\n")
   for (s = 1; s <= m; s++) {
@@ -54,10 +84,12 @@ END {
   exit 1
 }
 ' && {
-  /usr/bin/jq -cn --arg reason "Only Houston posts the \"Houston pre-PR\" mark, after a pre-PR check passes, so an agent's command can't write that status, or a status whose body it reads from a file. Run the check with ship_check and Houston marks the pull request; another status names its context as plain text, with -f context=… in the command, not from a variable, a command or an escape." '{
-    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason }
-  }'
-  exit 0
+  refuse "Only Houston posts the \"Houston pre-PR\" mark, after the repository's check passes, so an agent's command can't write that status, or a status whose body it reads from a file. Run the check with ship_check and Houston marks the pull request; another status names its context as plain text, with -f context=… in the command, not from a variable, a command or an escape."
+}
+[ -z "$unread" ] || {
+  printf '%s' "$command" | /usr/bin/tr -d '\047"\\' | /usr/bin/grep -Eiq '(^|[^[:alnum:]_.-])gh([^[:alnum:]_-]|$)|api\.github' || exit 0
+  ! unchosen || exit 0
+  refuse "Houston couldn't read this call, and it looks like a call to GitHub, so it's refused. Write the command again in plain characters and send it."
 }
 poll=$(printf '%s\n' "$command" | /usr/bin/awk '
 function ends(   w, b) {
@@ -112,6 +144,18 @@ function names(s,   q, m, i) {
   m = split(s, q, "$")
   for (i = 2; i <= m; i++) if (match(q[i], /^\{?[A-Za-z_][A-Za-z0-9_]*/)) put("$" substr(q[i], RSTART, RLENGTH))
 }
+function heredoc(k, s,   at, rest, j) {
+  if (here != "" || !index(s, "<<") || !match(s, /<<-?[ \t]*([A-Za-z_]|$)/) || substr(s, RSTART - 1, 1) == "<") return
+  at = RSTART
+  if (substr(s, 1, at - 1) ~ /\(\([^)]*$/) return
+  rest = substr(s, at)
+  for (j = k + 1; j <= np && length(rest) < 256; j++) rest = rest p[j]
+  sub(/^<<-?[ \t]*/, "", rest)
+  if (match(rest, /^\047[^\047]+\047/) || match(rest, /^"[^"]+"/)) here = substr(rest, 2, RLENGTH - 2)
+  else if (match(rest, /^\\?[A-Za-z_][^ \t;&|()<>\047"`\\]*/)) { here = substr(rest, 1, RLENGTH); sub(/^\\/, "", here) }
+  else return
+  fed = substr(L, 1, gone + at - 1) ~ /(^|[;&|( \t\/])((ba|z)?sh|ssh)([ \t]|$)/
+}
 function opening(k, c,   j, d, digits, safe, size, sub_, skip, shut) {
   quote = (c == "\047" && last == "$") ? "$" : c
   shut = quote == "\"" ? "\"" : "\047"
@@ -138,17 +182,16 @@ function opening(k, c,   j, d, digits, safe, size, sub_, skip, shut) {
     body = L; sub(/^[ \t]+/, "", body); sub(/[ \t]+$/, "", body)
     if (body == here) { here = ""; next }
     if (!fed) next
-  } else if (index(L, "<<") && match(L, /<<-?[ \t]*[\\\047"]?[A-Za-z_][A-Za-z0-9_]*/) && substr(L, RSTART - 1, 1) != "<") {
-    here = substr(L, RSTART, RLENGTH); sub(/^<<-?[ \t]*[\\\047"]?/, "", here)
-    fed = substr(L, 1, RSTART - 1) ~ /(^|[;&|( \t\/])((ba|z)?sh|ssh)([ \t]|$)/
   }
   feeds = index(L, "|") && tolower(L) ~ /\|[ \t]*((sudo|exec|command|env)[ \t]+)*([^ \t;&|<>()]*\/)?(ba|z|da|k)?sh([ \t;&|)<>]|$)/
   pieces(L)
   for (; np > 0 && p[np] == ""; np--) ;
-  cont = 0
+  cont = 0; upto = 0
   for (k = 1; k <= np; k++) {
     s = p[k]
     if (s == "") continue
+    gone = upto; upto += length(s)
+    if (quote != "" && mode == 1) heredoc(k, s)
     if (quote != "") {
       if (esc) {
         esc = 0
@@ -173,8 +216,9 @@ function opening(k, c,   j, d, digits, safe, size, sub_, skip, shut) {
     if (s == "\047" || s == "\"") { opening(k, s); continue }
     if (index(s, "#")) {
       c = (cur == "" && (last == "" || index(" \t;&|()", last))) && substr(s, 1, 1) == "#"
-      if (c || match(s, /[ \t;&|()]#/)) { if (!c) put(substr(s, 1, RSTART)); break }
+      if (c || match(s, /[ \t;&|()]#/)) { if (!c) { s = substr(s, 1, RSTART); heredoc(k, s); put(s) } break }
     }
+    heredoc(k, s)
     put(s)
   }
   esc = 0
@@ -182,7 +226,7 @@ function opening(k, c,   j, d, digits, safe, size, sub_, skip, shut) {
 }
 ' | /usr/bin/awk '
 BEGIN {
-  m = split("while,until,for,select,done,if,fi,case,esac,{,},do,then,else,elif,!,function,time,exec,builtin,nohup,sudo,eval,noglob,nocorrect,command,env,nice,caffeinate,timeout,gtimeout,stdbuf,xargs,sh,bash,zsh,dash,ksh,ssh,sleep,watch,gh,curl,wget,yes,seq,jot", hw, ",")
+  m = split("while,until,for,repeat,select,done,if,fi,case,esac,{,},do,then,else,elif,!,function,time,exec,builtin,nohup,sudo,eval,noglob,nocorrect,command,env,nice,caffeinate,timeout,gtimeout,stdbuf,xargs,sh,bash,zsh,dash,ksh,ssh,sleep,watch,gh,curl,wget,yes,seq,jot", hw, ",")
   for (k = 1; k <= m; k++) hot[hw[k]] = 1
 }
 function seconds(word,   unit, v) {
@@ -204,7 +248,7 @@ function every(from, to,   k, v, low, got) {
 }
 function note(what) { if (said == "") said = what }
 function opens(kind, cond) {
-  depth++; K[depth] = kind; C[depth] = cond; G[depth] = 0; W[depth] = 0; S[depth] = 0; M[depth] = 0; V[depth] = ""; T[depth] = tick; R[depth] = 0; N[depth] = ""
+  depth++; K[depth] = kind; C[depth] = cond; G[depth] = 0; W[depth] = 0; S[depth] = 0; M[depth] = 0; Z[depth] = 0; V[depth] = ""; T[depth] = tick; R[depth] = 0; N[depth] = ""
   NK[kind]++
 }
 function shuts(   k, used, i, m, names, poll) {
@@ -216,6 +260,7 @@ function shuts(   k, used, i, m, names, poll) {
     for (i = 1; i <= m; i++) if (seen[names[i]] > T[depth]) used = 1
     poll = G[depth] && W[depth] < 120 && (k == "loop" || S[depth] || M[depth] || !used)
   }
+  if (Z[depth] == 2) poll = G[depth] && W[depth] < 120
   if (k == "func") { poll = G[depth] && R[depth] && W[depth] < 120; if (G[depth]) calls[N[depth]] = 1; open[N[depth]]-- }
   if (poll) note("a loop calls GitHub with less than 2 minutes of sleep between its turns")
   if (depth > 1 && k != "func") { if (G[depth]) G[depth - 1] = 1; if (S[depth]) S[depth - 1] = 1; if (!C[depth]) W[depth - 1] += W[depth] }
@@ -274,6 +319,14 @@ function reads(i,   w, low, k, j, noun, verb, wrapped, bare, found) {
       i++; continue
     }
     if (w == "for" || w == "select") { j = few(i); opens(j > 0 ? "few" : "each", 0); M[depth] = j < 0; if (t[i + 1] ~ /^[A-Za-z_][A-Za-z0-9_]*$/) V[depth] = t[i + 1]; return }
+    if (w == "repeat" && t[i + 1] ~ /^[0-9]+$|[$]/) {
+      j = t[i + 1] !~ /^[0-3]$/; i += 2
+      if (i > n || t[i] == "do") { opens(j ? "loop" : "few", 0); continue }
+      opens("brace", 0); Z[depth] = j + 1
+      if (t[i] == "{") { i++; continue }
+      k = depth; reads(i); while (depth >= k) shuts()
+      return
+    }
     if (w == "done") { poploop(); i++; continue }
     if (w == "if") { opens("if", 1); i++; continue }
     if (w == "fi") { popto("if"); i++; continue }
@@ -327,13 +380,15 @@ function reads(i,   w, low, k, j, noun, verb, wrapped, bare, found) {
   if (github(w)) {
     j = i + 1
     while (j <= n && t[j] ~ /^-/) j += (t[j] ~ /^(-R|--repo)$/) ? 2 : 1
-    noun = t[j]; verb = t[j + 1]
+    noun = t[j]; j++
+    if (noun ~ /^(run|pr)$/) while (j < n && t[j] ~ /^-/) j += (t[j] ~ /^(-R|--repo)$/) ? 2 : 1
+    verb = t[j]
     if (noun ~ /^(auth|config|help|version|alias|extension|completion)$/ || noun == "") return
-    if (noun == "api") for (k = j + 1; k <= n; k++) if (t[k] ~ /^\/?rate_limit$/) return
+    if (noun == "api") for (k = j; k <= n; k++) if (t[k] ~ /^\/?rate_limit$/) return
     if (depth) G[depth] = 1
     if (xargs) xcalls = 1
-    if (noun == "run" && verb == "watch" && every(j + 2, n) < 120) note("gh run watch asks GitHub every 3 seconds unless it is given --interval 120 or more")
-    if (noun == "pr" && verb == "checks") for (k = j + 2; k <= n; k++) if (t[k] == "--watch") { if (every(j + 2, n) < 120) note("gh pr checks --watch asks GitHub every 10 seconds unless it is given --interval 120 or more"); break }
+    if (noun == "run" && verb == "watch" && every(j + 1, n) < 120) note("gh run watch asks GitHub every 3 seconds unless it is given --interval 120 or more")
+    if (noun == "pr" && verb == "checks") for (k = j + 1; k <= n; k++) if (tolower(t[k]) ~ /^--watch(=(1|t|true))?$/) { if (every(j + 1, n) < 120) note("gh pr checks --watch asks GitHub every 10 seconds unless it is given --interval 120 or more"); break }
     return
   }
   if (low == "curl" || low == "wget") for (k = i + 1; k <= n; k++) if (tolower(t[k]) ~ /api\.github\.com/) { if (depth) G[depth] = 1; if (xargs) xcalls = 1; return }
@@ -372,7 +427,10 @@ function xargs_done() {
     if (!n) { if (chain != "") carry = chain; continue }
     carry = ""
     fw = tolower(t[1])
+    shut = n > 1 && t[n] == "}" && (fw == "repeat" || Z[depth])
+    if (shut) t[n--] = ""
     if (fw in hot || index(fw, "/") || index(fw, "=") || t[2] == "__defines__" || t[1] in calls || t[1] in open) reads(1)
+    if (shut && depth && Z[depth]) shuts()
     last = t[n]
   }
   xargs_done()
@@ -384,10 +442,8 @@ END {
 }
 ')
 [ -n "$poll" ] && {
-  /usr/bin/jq -cn --arg reason "This polls GitHub faster than once every 2 minutes ($poll), and every agent shares one GitHub token and its 5,000 requests an hour. One read on its own goes through: gh pr view, gh pr checks, gh run list or gh run view. To wait, run one command in the background: gh pr checks <N> --watch --interval 120 for a pull request's checks, or gh run watch <id> --interval 120 --exit-status for one run. A loop of your own sleeps 120 or more between its calls." '{
-    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason }
-  }'
-  exit 0
+  ! unchosen || exit 0
+  refuse "This polls GitHub faster than once every 2 minutes ($poll), and every agent shares one GitHub token and its 5,000 requests an hour. One read on its own goes through: gh pr view, gh pr checks, gh run list or gh run view. To wait, run one command in the background: gh pr checks <N> --watch --interval 120 for a pull request's checks, or gh run watch <id> --interval 120 --exit-status for one run. A loop of your own sleeps 120 or more between its calls."
 }
 budget="$HOME/Library/Application Support/Houston/github-budget"
 [ -r "$budget" ] || exit 0
@@ -402,7 +458,7 @@ function reads(   i, j, sub_, verb, k, a, method, fields) {
   for (i = 1; i <= n; i++) {
     if (t[i] != "gh" && t[i] !~ /\/gh$/) continue
     j = L[i + 1]
-    sub_ = t[j]; verb = t[j + 1]
+    sub_ = t[j]; verb = t[L[j + 1]]
     if (sub_ == "pr" && verb ~ /^(view|checks|list|status)$/) return 1
     if (sub_ == "run" && verb ~ /^(view|list|watch)$/) return 1
     if (sub_ != "api") continue
@@ -433,8 +489,6 @@ function reads(   i, j, sub_, verb, k, a, method, fields) {
 }
 END { exit found ? 0 : 1 }
 ' || exit 0
+! unchosen || exit 0
 until=$(/bin/date -r "$reset" '+%-I:%M %p')
-/usr/bin/jq -cn --arg reason "GitHub's hourly limit is down to $remaining, so Houston holds agents' gh reads until $until. Read a pull request's head, CI run and where it stands with ship_status (houston ship status --pr N) instead. Merges, pushes, gh pr create and gh api rate_limit still go through." '{
-  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason }
-}'
-exit 0
+refuse "GitHub's hourly limit is down to $remaining, so Houston holds agents' gh reads until $until. Read a pull request's head, CI run and where it stands with ship_status (houston ship status --pr N) instead. Merges, pushes, gh pr create and gh api rate_limit still go through."
