@@ -6,7 +6,7 @@ This repository holds Houston's releases and its Claude Code plugins. Houston's 
 
 ## Download
 
-Download Houston for Mac directly from [decimalabs.io/houston/download](https://decimalabs.io/houston/download) (or learn more at [decimalabs.io/houston](https://decimalabs.io/houston); checksums and older builds are on the [latest release](https://github.com/Decima-Labs/houston-releases/releases/latest)), open the disk image, and drag Houston into Applications. Open Houston from Applications and confirm the first time macOS asks. Apple Developer team 262X2S8YKN signs Houston and Apple notarizes it. No Houston account is required to install or run the Mac app.
+Download Houston for Mac directly from [decimalabs.io/houston/download](https://decimalabs.io/houston/download) (or learn more at [decimalabs.io/houston](https://decimalabs.io/houston); checksums and older builds are on the [releases list](https://github.com/Decima-Labs/houston-releases/releases)), open the disk image, and drag Houston into Applications. Open Houston from Applications and confirm the first time macOS asks. Apple Developer team 262X2S8YKN signs Houston and Apple notarizes it. No Houston account is required to install or run the Mac app.
 
 See the [Mac guide](https://decimalabs.io/houston/support#mac) for setup and layout examples.
 
@@ -14,7 +14,7 @@ See the [Mac guide](https://decimalabs.io/houston/support#mac) for setup and lay
 
 The Mac runs the agents. The iPhone companion needs that Mac.
 
-Sign in to the same Houston account on both devices and turn on **Settings › Account › Work with my other devices**. They link by themselves. What they share goes through Houston's service, sealed on your devices first.
+Sign in to the same Houston account on both devices and turn on **Settings › Account › Work with my other devices**. They link by themselves. What they share goes through Houston's service, sealed on your devices first. A device your account doesn't list waits until you allow it, after comparing the code both screens show.
 
 Houston ships for Mac and iPhone.
 
@@ -59,7 +59,7 @@ Choose **Houston › Install 'houston' Command…** to use the CLI. With Houston
 | Undo the latest change | `houston settings undo` | `settings_undo` `{}` |
 
 - `chatTitle` accepts `hidden` (default), `agent` or `project`.
-- `toolOrder` accepts a comma-separated list of `files`, `changes`, `terminal`, `browser`, `info` and `missions`. Omitted tools follow in their usual order. Use `standard` to restore the default.
+- `toolOrder` accepts a comma-separated list of `files`, `changes`, `terminal`, `browser`, `desktop`, `info` and `missions`. Omitted tools follow in their usual order. Use `standard` to restore the default.
 
 Houston's settings tools can't change your accounts, sign-ins, keys, permissions, paired Macs or where work runs. Keep credentials out of chat.
 
@@ -67,7 +67,7 @@ Houston's settings tools can't change your accounts, sign-ins, keys, permissions
 
 Houston checks for releases hourly. Choose **Houston › Check for Updates…** to check now. In **Settings › Updates**, turn off **Install updates automatically** if you prefer to install each update yourself. Automatic updates can restart Houston when you’re away. Restarting closes Houston’s terminals.
 
-Houston 0.5.8 and later check [houston.decima.cloud](https://houston.decima.cloud/releases) for updates. Houston 0.5.7 and older check GitHub.
+Houston 0.5.8 and later check houston.decima.cloud for updates. See [decimalabs.io/houston/releases](https://decimalabs.io/houston/releases). Houston 0.5.7 and older check GitHub.
 
 In **Settings › Updates**, **Update channel** is **Public** or **Beta**. Public gets finished versions. Beta gets new features first, on Macs with Apple silicon.
 
